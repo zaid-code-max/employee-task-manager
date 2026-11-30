@@ -143,7 +143,6 @@ class TaskDetailsActivity : AppCompatActivity() {
             }
         }
 
-        // Load API tasks once. ViewModel retains the state across Activity recreation.
         viewModel.loadApiTasks()
 
         lifecycleScope.launch {
@@ -183,7 +182,7 @@ class TaskDetailsActivity : AppCompatActivity() {
                     }
                 }
 
-                // Independent REST API task list and UI states.
+                // Independent REST API task list and UI states from Room cache.
                 launch {
                     viewModel.apiTaskState.collect { state ->
                         when (state) {
@@ -202,10 +201,17 @@ class TaskDetailsActivity : AppCompatActivity() {
                             }
 
                             is ApiTaskUiState.Success -> {
-                                progressBarApiTasks.visibility = View.GONE
-                                textViewApiTaskStatus.text =
-                                    "Loaded ${state.tasks.size} tasks from API."
-                                buttonRetryApiTasks.visibility = View.GONE
+                                progressBarApiTasks.visibility = if (state.isRefreshing) View.VISIBLE else View.GONE
+                                if (state.errorMessage != null) {
+                                    textViewApiTaskStatus.text = "Loaded ${state.tasks.size} tasks from API (Offline)."
+                                    buttonRetryApiTasks.visibility = View.VISIBLE
+                                } else if (state.isRefreshing) {
+                                    textViewApiTaskStatus.text = "Refreshing API tasks..."
+                                    buttonRetryApiTasks.visibility = View.GONE
+                                } else {
+                                    textViewApiTaskStatus.text = "Loaded ${state.tasks.size} tasks from API."
+                                    buttonRetryApiTasks.visibility = View.GONE
+                                }
 
                                 apiTaskAdapter.submitList(state.tasks)
                                 recyclerViewApiTasks.visibility = View.VISIBLE
@@ -221,8 +227,7 @@ class TaskDetailsActivity : AppCompatActivity() {
 
                             is ApiTaskUiState.Error -> {
                                 progressBarApiTasks.visibility = View.GONE
-                                textViewApiTaskStatus.text =
-                                    "Unable to load API tasks: ${state.message}"
+                                textViewApiTaskStatus.text = "Unable to load API tasks: ${state.message}"
                                 buttonRetryApiTasks.visibility = View.VISIBLE
                                 recyclerViewApiTasks.visibility = View.GONE
                             }

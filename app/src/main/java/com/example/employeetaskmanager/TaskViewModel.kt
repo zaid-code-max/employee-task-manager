@@ -17,7 +17,11 @@ enum class TaskFilter {
 sealed class ApiTaskUiState {
     object Idle : ApiTaskUiState()
     object Loading : ApiTaskUiState()
-    data class Success(val tasks: List<ApiTaskDto>) : ApiTaskUiState()
+    data class Success(
+        val tasks: List<ApiTaskDto>,
+        val isRefreshing: Boolean = false,
+        val errorMessage: String? = null
+    ) : ApiTaskUiState()
     object Empty : ApiTaskUiState()
     data class Error(val message: String) : ApiTaskUiState()
 }
@@ -26,6 +30,9 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
     private val _currentFilter = MutableStateFlow(TaskFilter.ALL)
     val currentFilter: StateFlow<TaskFilter> = _currentFilter
+
+    private val _isNetworkLoading = MutableStateFlow(false)
+    private val _networkErrorMessage = MutableStateFlow<String?>(null)
 
     val allTasks: StateFlow<List<TaskEntity>> = repository.allTasks.stateIn(
         scope = viewModelScope,
@@ -45,38 +52,60 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         initialValue = emptyList()
     )
 
-    private val _apiTaskState = MutableStateFlow<ApiTaskUiState>(ApiTaskUiState.Idle)
-    val apiTaskState: StateFlow<ApiTaskUiState> = _apiTaskState
+    val apiTaskState: StateFlow<ApiTaskUiState> = combine(
+        repository.apiCacheSnapshot,
+        _isNetworkLoading,
+        _networkErrorMessage
+    ) { snapshot, isLoading, errorMessage ->
+        val tasks = snapshot.tasks
+        val isInitialized = snapshot.isInitialized
+
+        when {
+            isLoading -> {
+                if (tasks.isNotEmpty()) {
+                    ApiTaskUiState.Success(tasks, isRefreshing = true)
+                } else {
+                    ApiTaskUiState.Loading
+                }
+            }
+            errorMessage != null -> {
+                if (tasks.isNotEmpty()) {
+                    ApiTaskUiState.Success(tasks, errorMessage = errorMessage)
+                } else {
+                    ApiTaskUiState.Error(errorMessage)
+                }
+            }
+            isInitialized && tasks.isEmpty() -> ApiTaskUiState.Empty
+            tasks.isNotEmpty() -> ApiTaskUiState.Success(tasks)
+            else -> ApiTaskUiState.Idle
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = ApiTaskUiState.Idle
+    )
 
     fun loadApiTasks(forceRefresh: Boolean = false) {
-        val currentState = _apiTaskState.value
+        val currentState = apiTaskState.value
 
-        if (currentState is ApiTaskUiState.Loading) return
+        if (_isNetworkLoading.value) return
         if (!forceRefresh && currentState !is ApiTaskUiState.Idle) return
 
         viewModelScope.launch {
-            _apiTaskState.value = ApiTaskUiState.Loading
+            _isNetworkLoading.value = true
+            _networkErrorMessage.value = null
 
             val result = repository.fetchApiTasks()
 
-            _apiTaskState.value = result.fold(
-                onSuccess = { tasks ->
-                    if (tasks.isEmpty()) {
-                        ApiTaskUiState.Empty
-                    } else {
-                        ApiTaskUiState.Success(tasks)
-                    }
-                },
-                onFailure = { exception ->
-                    if (exception is CancellationException) {
-                        throw exception
-                    }
+            _isNetworkLoading.value = false
 
-                    ApiTaskUiState.Error(
-                        exception.message ?: "Unable to load API tasks. Please try again."
-                    )
+            if (result.isFailure) {
+                val exception = result.exceptionOrNull()
+                if (exception is CancellationException) {
+                    throw exception
                 }
-            )
+                _networkErrorMessage.value = exception?.message ?: "Unable to load API tasks. Please try again."
+            }
         }
     }
 

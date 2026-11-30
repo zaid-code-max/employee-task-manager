@@ -343,3 +343,15 @@ All unresolved decisions remain **[PENDING — TRAINER APPROVAL]**.
 
 ### 10. Day 6 Restriction
 This architecture is a planning artifact only. The proposed API components and flows have not been implemented or tested. No implementation should begin until the required trainer approval is received.
+
+## Week 3 - Day 10: Offline-first architecture
+
+- Room database upgraded from version 4 to 6.
+- Explicit migrations preserve existing local tasks.
+- TaskEntity includes updatedAt and syncState.
+- Room is the source of displayed task data.
+- Remote API tasks use a separate Room cache.
+- Cache replacement is transactional.
+- Network failures preserve cached tasks.
+- Existing MVVM and Repository architecture retained.
+- Background synchronization is reserved for Day 11.

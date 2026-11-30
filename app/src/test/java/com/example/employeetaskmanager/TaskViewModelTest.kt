@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -33,9 +35,10 @@ class TaskViewModelTest {
 
     private fun createViewModel(
         api: TaskApiDataSource = FakeApiDataSource(Result.success(emptyList())),
-        dao: TaskDao = FakeTaskDao()
+        dao: TaskDao = FakeTaskDao(),
+        apiDao: ApiTaskDao = FakeApiTaskDao()
     ): TaskViewModel {
-        return TaskViewModel(TaskRepository(dao, api))
+        return TaskViewModel(TaskRepository(dao, api, apiDao))
     }
 
     @Test
@@ -86,6 +89,24 @@ class TaskViewModelTest {
             ApiTaskUiState.Error("Network unavailable"),
             viewModel.apiTaskState.value
         )
+    }
+
+    @Test
+    fun loadApiTasks_failureWithExistingCache_retainsCachedTasksInSuccessState() = runTest(testDispatcher) {
+        val existingCachedTasks = listOf(ApiTaskEntity(remoteId = 1L, userId = 1, title = "Cached Task", completed = false))
+        val apiDao = FakeApiTaskDao(initialTasks = existingCachedTasks, initialMetadata = ApiCacheMetadataEntity(isInitialized = true))
+        val api = FakeApiDataSource(Result.failure(IllegalStateException("Network offline")))
+        val viewModel = createViewModel(api = api, apiDao = apiDao)
+
+        advanceUntilIdle()
+        viewModel.loadApiTasks(forceRefresh = true)
+        advanceUntilIdle()
+
+        val state = viewModel.apiTaskState.value
+        assertTrue(state is ApiTaskUiState.Success)
+        assertEquals("Network offline", (state as ApiTaskUiState.Success).errorMessage)
+        assertEquals(1, state.tasks.size)
+        assertEquals("Cached Task", state.tasks[0].title)
     }
 
     @Test
@@ -218,13 +239,50 @@ private class FakeTaskDao(
         tasks.value = tasks.value.filterNot { it.id == savedTask.id } + savedTask
     }
 
-    override suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean) {
+    override suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean, updatedAt: Long, syncState: String) {
         tasks.value = tasks.value.map {
-            if (it.id == taskId) it.copy(isCompleted = isCompleted) else it
+            if (it.id == taskId) it.copy(isCompleted = isCompleted, updatedAt = updatedAt, syncState = syncState) else it
         }
     }
 
     override suspend fun deleteTask(taskId: Long) {
         tasks.value = tasks.value.filterNot { it.id == taskId }
+    }
+}
+
+private class FakeApiTaskDao(
+    initialTasks: List<ApiTaskEntity> = emptyList(),
+    initialMetadata: ApiCacheMetadataEntity? = null
+) : ApiTaskDao {
+    private val tasks = MutableStateFlow(initialTasks)
+    private val metadata = MutableStateFlow(initialMetadata)
+
+    override fun getAllApiTasks(): Flow<List<ApiTaskEntity>> = tasks
+
+    override fun getCacheMetadata(key: String): Flow<ApiCacheMetadataEntity?> = metadata
+
+    override fun getRawCacheRows(key: String): Flow<List<ApiTaskCacheRow>> {
+        return combine(tasks, metadata) { taskList, meta ->
+            if (taskList.isEmpty()) {
+                if (meta == null) emptyList()
+                else listOf(ApiTaskCacheRow(null, null, null, null, meta.key, meta.lastFetchedAt, meta.isInitialized))
+            } else {
+                taskList.map {
+                    ApiTaskCacheRow(it.remoteId, it.userId, it.title, it.completed, meta?.key, meta?.lastFetchedAt, meta?.isInitialized)
+                }
+            }
+        }
+    }
+
+    override suspend fun insertApiTasks(tasks: List<ApiTaskEntity>) {
+        this.tasks.value = this.tasks.value + tasks
+    }
+
+    override suspend fun clearApiTasks() {
+        this.tasks.value = emptyList()
+    }
+
+    override suspend fun setCacheMetadata(metadata: ApiCacheMetadataEntity) {
+        this.metadata.value = metadata
     }
 }
