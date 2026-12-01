@@ -1,0 +1,27 @@
+﻿sequenceDiagram
+    actor User
+    participant App
+    participant Room
+    participant WorkManager
+    participant API as Mock API
+
+    User->>App: Create task offline
+    App->>Room: Save UUID, revision, PENDING
+    App->>WorkManager: Schedule unique work
+    Note over WorkManager: Wait for network
+    WorkManager->>Room: Read pending tasks
+    WorkManager->>Room: Mark SYNCING
+    WorkManager->>API: PUT task using UUID
+    API->>API: Persist task
+    alt Successful response
+        API-->>WorkManager: Success
+        WorkManager->>Room: Mark SYNCED
+    else Response timeout
+        WorkManager->>Room: Mark PENDING
+        Note over WorkManager: Exponential backoff
+        WorkManager->>Room: Mark SYNCING
+        WorkManager->>API: Retry same UUID and revision
+        API-->>WorkManager: Idempotent response
+        WorkManager->>Room: Mark SYNCED
+    end
+    Room-->>App: Updated sync status

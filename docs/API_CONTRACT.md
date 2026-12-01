@@ -1,4 +1,4 @@
-﻿# Employee Task Manager - REST API Contract
+# Employee Task Manager - REST API Contract
 
 **Implementation status:** Implemented and verified  
 **Verification date:** 24 November 2026
@@ -159,3 +159,6 @@ Existing `ExampleUnitTest`: 1 test passed.
 - Remote records are not cached in Room.
 - No offline synchronization or remote write operations are implemented.
 - The API endpoint is a mock/sample data source.
+
+## Week 3 - Day 11 (Tuesday)
+Local sync API: PUT /tasks/{clientId}, GET /tasks, GET /tasks/{clientId}, GET /health and POST /test/timeout-next.

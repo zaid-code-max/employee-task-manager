@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -241,8 +242,62 @@ private class FakeTaskDao(
 
     override suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean, updatedAt: Long, syncState: String) {
         tasks.value = tasks.value.map {
-            if (it.id == taskId) it.copy(isCompleted = isCompleted, updatedAt = updatedAt, syncState = syncState) else it
+            if (it.id == taskId) it.copy(isCompleted = isCompleted, updatedAt = updatedAt, syncState = syncState, revision = it.revision + 1) else it
         }
+    }
+
+
+    override fun getTaskById(taskId: Long): Flow<TaskEntity?> =
+        tasks.map { list -> list.find { it.id == taskId } }
+
+    override suspend fun getTaskByClientId(clientId: String): TaskEntity? =
+        tasks.value.find { it.clientId == clientId }
+
+    override suspend fun updateTaskLocally(
+        taskId: Long, title: String, priority: String,
+        isCompleted: Boolean, updatedAt: Long
+    ) {
+        tasks.value = tasks.value.map {
+            if (it.id == taskId) it.copy(
+                title = title, priority = priority,
+                isCompleted = isCompleted, updatedAt = updatedAt,
+                syncState = "PENDING", revision = it.revision + 1
+            ) else it
+        }
+    }
+
+    override suspend fun getPendingSyncTasks() =
+        tasks.value.filter { it.syncState == "PENDING" }.sortedBy { it.updatedAt }
+
+    private fun transition(id: String, rev: Long, from: String, to: String): Int {
+        var count = 0
+        tasks.value = tasks.value.map {
+            if (it.clientId == id && it.revision == rev && it.syncState == from) {
+                count++
+                it.copy(syncState = to)
+            } else it
+        }
+        return count
+    }
+
+    override suspend fun markTaskSyncing(clientId: String, expectedRevision: Long) =
+        transition(clientId, expectedRevision, "PENDING", "SYNCING")
+
+    override suspend fun markTaskSynced(clientId: String, expectedRevision: Long) =
+        transition(clientId, expectedRevision, "SYNCING", "SYNCED")
+
+    override suspend fun markTaskSyncFailed(clientId: String, expectedRevision: Long) =
+        transition(clientId, expectedRevision, "SYNCING", "FAILED")
+
+    override suspend fun markTaskPending(clientId: String, expectedRevision: Long) =
+        transition(clientId, expectedRevision, "SYNCING", "PENDING")
+
+    override suspend fun recoverInterruptedSyncs(): Int {
+        val count = tasks.value.count { it.syncState == "SYNCING" }
+        tasks.value = tasks.value.map {
+            if (it.syncState == "SYNCING") it.copy(syncState = "PENDING") else it
+        }
+        return count
     }
 
     override suspend fun deleteTask(taskId: Long) {

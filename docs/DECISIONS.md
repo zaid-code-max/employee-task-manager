@@ -1,4 +1,4 @@
-# Employee Task Manager — Architectural & Technical Decisions
+# Employee Task Manager â€” Architectural & Technical Decisions
 
 ## 1. Storage Technology Decision
 - **Decision:** Room Persistence Library (`androidx.room`) with SQLite.
@@ -30,3 +30,6 @@
 - **States:** Idle, Loading, Success, Empty, and Error.
 - **Rationale:** Allows `TaskDetailsActivity` to render API loading, content, empty, and failure states independently of the local Room task list.
 - **Retry:** A retry action invokes `loadApiTasks(forceRefresh = true)`.
+
+## Week 3 - Day 11 (Tuesday)
+Use stable UUID, revision-guarded transitions, unique WorkManager work, 30-second exponential backoff and debug-only localhost HTTP.

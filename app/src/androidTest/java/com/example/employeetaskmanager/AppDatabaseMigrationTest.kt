@@ -11,6 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseMigrationTest {
@@ -94,6 +95,34 @@ class AppDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate6To7_addsClientIdAndRevision_assignsUniqueUUIDs() {
+        helper.createDatabase(TEST_DB, 6).apply {
+            execSQL("INSERT INTO tasks (id, title, isCompleted, priority, updatedAt, syncState) VALUES (1, 'V6 Task 1', 0, 'High', 1000, 'PENDING')")
+            execSQL("INSERT INTO tasks (id, title, isCompleted, priority, updatedAt, syncState) VALUES (2, 'V6 Task 2', 1, 'Low', 2000, 'PENDING')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 7, true, AppDatabase.MIGRATION_6_7)
+
+        val cursor = db.query("SELECT * FROM tasks ORDER BY id ASC")
+        assertEquals(2, cursor.count)
+
+        assertTrue(cursor.moveToNext())
+        val clientId1 = cursor.getString(cursor.getColumnIndexOrThrow("clientId"))
+        assertEquals(1L, cursor.getLong(cursor.getColumnIndexOrThrow("revision")))
+        assertNotNull(UUID.fromString(clientId1)) // Validates standard UUID format
+
+        assertTrue(cursor.moveToNext())
+        val clientId2 = cursor.getString(cursor.getColumnIndexOrThrow("clientId"))
+        assertEquals(1L, cursor.getLong(cursor.getColumnIndexOrThrow("revision")))
+        assertNotNull(UUID.fromString(clientId2)) // Validates standard UUID format
+
+        assertTrue(clientId1 != clientId2) // Validates uniqueness
+        cursor.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate4To6_sequentialMigration_succeedsWithoutDataLoss() {
         helper.createDatabase(TEST_DB, 4).apply {
             execSQL("INSERT INTO tasks (id, title, isCompleted, priority) VALUES (1, 'V4 Task', 0, 'High')")
@@ -111,7 +140,7 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun testFreshVersion6Database() {
+    fun testFreshVersion7Database() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val dao = db.taskDao()

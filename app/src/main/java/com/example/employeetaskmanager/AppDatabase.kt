@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [TaskEntity::class, ApiTaskEntity::class, ApiCacheMetadataEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -64,6 +64,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN clientId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
+
+                val cursor = db.query("SELECT id FROM tasks WHERE clientId IS NULL OR clientId = ''")
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(0)
+                    val uuid = java.util.UUID.randomUUID().toString()
+                    db.execSQL("UPDATE tasks SET clientId = '$uuid' WHERE id = $id")
+                }
+                cursor.close()
+
+                db.execSQL("UPDATE tasks SET syncState = 'PENDING' WHERE syncState IS NULL OR syncState = ''")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_tasks_clientId` ON `tasks` (`clientId`)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -74,7 +92,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "task_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_1_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_1_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance

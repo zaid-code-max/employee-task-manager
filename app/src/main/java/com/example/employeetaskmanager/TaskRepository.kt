@@ -1,4 +1,4 @@
-﻿package com.example.employeetaskmanager
+package com.example.employeetaskmanager
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +14,8 @@ data class ApiTaskCacheSnapshotDto(
 class TaskRepository(
     private val taskDao: TaskDao,
     private val taskApiClient: TaskApiDataSource = TaskApiClient(),
-    private val apiTaskDao: ApiTaskDao? = null
+    private val apiTaskDao: ApiTaskDao? = null,
+    private val scheduleSync: () -> Unit = {}
 ) {
 
     val allTasks: Flow<List<TaskEntity>> = taskDao.getAllTasks()
@@ -36,10 +37,12 @@ class TaskRepository(
 
     suspend fun insertTask(task: TaskEntity) {
         taskDao.insertTask(task)
+        scheduleSync()
     }
 
     suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean) {
         taskDao.updateTaskCompletion(taskId, isCompleted)
+        scheduleSync()
     }
 
     suspend fun deleteTask(taskId: Long) {

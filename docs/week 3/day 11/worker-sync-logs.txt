@@ -1,0 +1,23 @@
+--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+11-30 15:11:09.360 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:11:09.369 29803 29876 D TaskSyncWorker: Found 3 pending tasks to synchronize
+11-30 15:11:09.412 29803 29876 D TaskSyncWorker: Task 3356c4fc-5f1c-412b-987e-48abd39943a0 successfully marked SYNCED
+11-30 15:11:09.443 29803 29878 D TaskSyncWorker: Task 798fbbaa-3cdd-401c-af8e-d082ffa8d5ee successfully marked SYNCED
+11-30 15:11:09.477 29803 29876 D TaskSyncWorker: Task 9b93f408-3284-4828-bc0d-1554d4ac1006 successfully marked SYNCED
+11-30 15:11:09.477 29803 29876 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully
+11-30 15:11:09.694 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:11:09.704 29803 29876 D TaskSyncWorker: No pending tasks found for sync
+11-30 15:11:09.808 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:11:09.825 29803 29876 D TaskSyncWorker: No pending tasks found for sync
+11-30 15:11:09.990 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:11:10.003 29803 29876 D TaskSyncWorker: No pending tasks found for sync
+11-30 15:12:39.402 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:12:39.412 29803 29876 D TaskSyncWorker: Found 1 pending tasks to synchronize
+11-30 15:12:44.446 29803 29876 W TaskSyncWorker: Transient sync failure for task 68eee1f7-f390-4499-89a1-24df877226e8: Network I/O error: timeout
+11-30 15:12:44.465 29803 29876 W TaskSyncWorker: TaskSyncWorker completed with transient failures; requesting retry
+11-30 15:13:14.546 29803 29876 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 15:13:14.556 29803 29876 D TaskSyncWorker: Found 1 pending tasks to synchronize
+11-30 15:13:14.584 29803 29876 D TaskSyncWorker: Task 68eee1f7-f390-4499-89a1-24df877226e8 successfully marked SYNCED
+11-30 15:13:14.584 29803 29876 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully

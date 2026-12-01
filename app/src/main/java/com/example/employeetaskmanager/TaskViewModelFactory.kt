@@ -11,7 +11,8 @@ class TaskViewModelFactory(private val context: Context) : ViewModelProvider.Fac
             val database = AppDatabase.getDatabase(context)
             val repository = TaskRepository(
                 taskDao = database.taskDao(),
-                apiTaskDao = database.apiTaskDao()
+                apiTaskDao = database.apiTaskDao(),
+                scheduleSync = { TaskSyncWorker.schedule(context.applicationContext) }
             )
             @Suppress("UNCHECKED_CAST")
             return TaskViewModel(repository) as T

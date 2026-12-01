@@ -39,6 +39,7 @@ class TaskAdapter(
             onTaskDeleted: (TaskEntity) -> Unit
         ) {
             titleTextView.text = task.title
+            itemView.findViewById<TextView>(R.id.textViewSyncStatus).text = "Sync: ${task.syncState}"
             priorityTextView.text = task.priority
 
             val context = itemView.context
