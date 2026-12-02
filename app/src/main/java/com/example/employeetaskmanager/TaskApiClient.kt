@@ -1,4 +1,4 @@
-﻿package com.example.employeetaskmanager
+package com.example.employeetaskmanager
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -14,13 +14,15 @@ class TaskApiClient(
     private val connectionFactory: (URL) -> HttpURLConnection = { url ->
         url.openConnection() as HttpURLConnection
     },
-    private val responseParser: (String) -> List<ApiTaskDto> = ::parseApiTasks
+    private val responseParser: (String) -> List<ApiTaskDto> = ::parseApiTasks,
+    private val simulatedDelayMs: Long = 0L
 ) : TaskApiDataSource {
 
     override suspend fun fetchTasks(): Result<List<ApiTaskDto>> = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
 
         try {
+            kotlinx.coroutines.delay(simulatedDelayMs)
             connection = connectionFactory(URL(endpoint)).apply {
                 requestMethod = "GET"
                 connectTimeout = connectTimeoutMs

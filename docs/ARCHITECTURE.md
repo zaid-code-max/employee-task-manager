@@ -358,3 +358,6 @@ This architecture is a planning artifact only. The proposed API components and f
 
 ## Week 3 - Day 11 (Tuesday)
 Added Room v7, stable UUID, revision tracking, persistent sync queue, WorkManager and idempotent mock API.
+
+## Week 3 - Day 12 (Wednesday)
+Added coroutine cancellation, Mutex and duplicate action safeguards.

@@ -1,9 +1,15 @@
 package com.example.employeetaskmanager
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+
+private val apiFetchMutex = Mutex()
 
 data class ApiTaskCacheSnapshotDto(
     val tasks: List<ApiTaskDto>,
@@ -49,9 +55,10 @@ class TaskRepository(
         taskDao.deleteTask(taskId)
     }
 
-    suspend fun fetchApiTasks(): Result<List<ApiTaskDto>> {
-        return try {
+    suspend fun fetchApiTasks(): Result<List<ApiTaskDto>> = apiFetchMutex.withLock {
+        try {
             val result = taskApiClient.fetchTasks()
+            currentCoroutineContext().ensureActive()
             if (result.isSuccess) {
                 val dtos = result.getOrDefault(emptyList())
                 apiTaskDao?.replaceApiTasksWithMetadata(

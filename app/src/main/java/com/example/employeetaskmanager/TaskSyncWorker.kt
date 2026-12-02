@@ -12,6 +12,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.TimeUnit
 
 class TaskSyncWorker(
@@ -19,7 +26,9 @@ class TaskSyncWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
 
-    override suspend fun doWork(): ListenableWorker.Result {
+    override suspend fun doWork(): ListenableWorker.Result = syncMutex.withLock { runSync() }
+
+    private suspend fun runSync(): ListenableWorker.Result {
         Log.d(TAG, "Starting TaskSyncWorker execution")
 
         val database = AppDatabase.getDatabase(applicationContext)
@@ -27,6 +36,7 @@ class TaskSyncWorker(
         val apiClient = TaskSyncApiClient()
 
         var hasTransientFailure = false
+        var activeTask: TaskEntity? = null
 
         try {
             // Step 1: Recover interrupted SYNCING tasks back to PENDING
@@ -45,15 +55,18 @@ class TaskSyncWorker(
             Log.d(TAG, "Found ${pendingTasks.size} pending tasks to synchronize")
 
             for (task in pendingTasks) {
+                activeTask = task
                 // Step 3: Transition PENDING -> SYNCING with revision safeguard
                 val transitionCount = taskDao.markTaskSyncing(task.clientId, task.revision)
                 if (transitionCount == 0) {
                     Log.d(TAG, "Task revision changed concurrently; skipping task ${task.clientId}")
+                    activeTask = null
                     continue
                 }
 
                 // Step 4: Execute sync request
                 val syncResult = apiClient.syncTask(task)
+                currentCoroutineContext().ensureActive()
 
                 syncResult.fold(
                     onSuccess = {
@@ -66,6 +79,7 @@ class TaskSyncWorker(
                     },
                     onFailure = { exception ->
                         when (exception) {
+                            is CancellationException -> throw exception
                             is TaskSyncException.Permanent -> {
                                 Log.e(TAG, "Permanent sync failure for task ${task.clientId}: ${exception.message}")
                                 taskDao.markTaskSyncFailed(task.clientId, task.revision)
@@ -78,6 +92,7 @@ class TaskSyncWorker(
                         }
                     }
                 )
+                activeTask = null
             }
 
             return if (hasTransientFailure) {
@@ -93,6 +108,14 @@ class TaskSyncWorker(
         } catch (e: Exception) {
             Log.e(TAG, "Unexpected error in TaskSyncWorker: ${e.message}")
             return ListenableWorker.Result.retry()
+        } finally {
+            activeTask?.let { task ->
+                try {
+                    restoreInterruptedSync(task, taskDao::markTaskPending)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Sync cleanup failed", e)
+                }
+            }
         }
     }
 
@@ -100,7 +123,25 @@ class TaskSyncWorker(
         private const val TAG = "TaskSyncWorker"
         const val UNIQUE_WORK_NAME = "task_sync_work"
 
+        private val syncMutex = Mutex()
+
         fun schedule(context: Context) {
+            enqueue(context, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        }
+
+        suspend fun refreshNow(context: Context): Boolean {
+            if (!syncMutex.tryLock()) return false
+            try {
+                withContext(Dispatchers.IO) {
+                    enqueue(context, ExistingWorkPolicy.REPLACE).result.get()
+                }
+                return true
+            } finally {
+                syncMutex.unlock()
+            }
+        }
+
+        private fun enqueue(context: Context, policy: ExistingWorkPolicy): androidx.work.Operation {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
@@ -114,11 +155,20 @@ class TaskSyncWorker(
                 )
                 .build()
 
-            WorkManager.getInstance(context).enqueueUniqueWork(
+            return WorkManager.getInstance(context).enqueueUniqueWork(
                 UNIQUE_WORK_NAME,
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                policy,
                 workRequest
             )
         }
+    }
+}
+
+internal suspend fun restoreInterruptedSync(
+    task: TaskEntity,
+    markPending: suspend (String, Long) -> Int
+) {
+    withContext(NonCancellable) {
+        markPending(task.clientId, task.revision)
     }
 }

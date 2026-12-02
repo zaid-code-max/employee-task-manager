@@ -204,3 +204,6 @@ This document records planning only. No API code, UI code, database changes, dep
 
 ## Week 3 - Day 11 (Tuesday)
 Day 11: Background sync implementation and primary acceptance testing completed.
+
+## Week 3 - Day 12 (Wednesday)
+Day 12 Coroutines and UI State implemented and tested.

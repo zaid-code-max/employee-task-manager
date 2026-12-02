@@ -11,6 +11,7 @@ class TaskViewModelFactory(private val context: Context) : ViewModelProvider.Fac
             val database = AppDatabase.getDatabase(context)
             val repository = TaskRepository(
                 taskDao = database.taskDao(),
+                taskApiClient = TaskApiClient(simulatedDelayMs = if ((context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) 7000L else 0L),
                 apiTaskDao = database.apiTaskDao(),
                 scheduleSync = { TaskSyncWorker.schedule(context.applicationContext) }
             )

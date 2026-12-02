@@ -1,12 +1,14 @@
-﻿package com.example.employeetaskmanager
+package com.example.employeetaskmanager
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -85,44 +87,101 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         initialValue = ApiTaskUiState.Idle
     )
 
+    private var apiLoadJob: Job? = null
+    private var requestGeneration = 0L
+    private var hasRequestedApiTasks = false
+
     fun loadApiTasks(forceRefresh: Boolean = false) {
-        val currentState = apiTaskState.value
-
         if (_isNetworkLoading.value) return
-        if (!forceRefresh && currentState !is ApiTaskUiState.Idle) return
+        if (!forceRefresh && hasRequestedApiTasks) return
 
-        viewModelScope.launch {
-            _isNetworkLoading.value = true
-            _networkErrorMessage.value = null
+        hasRequestedApiTasks = true
+        _isNetworkLoading.value = true
+        _networkErrorMessage.value = null
 
-            val result = repository.fetchApiTasks()
+        val generation = ++requestGeneration
+        val previousJob = apiLoadJob
 
-            _isNetworkLoading.value = false
+        apiLoadJob = viewModelScope.launch {
+            try {
+                previousJob?.join()
+                val result = repository.fetchApiTasks()
 
-            if (result.isFailure) {
-                val exception = result.exceptionOrNull()
-                if (exception is CancellationException) {
-                    throw exception
+                if (generation != requestGeneration) return@launch
+
+                val error = result.exceptionOrNull()
+                if (error is CancellationException) throw error
+                _networkErrorMessage.value = error?.message
+                    ?: if (result.isFailure) "Unable to load API tasks." else null
+            } finally {
+                if (generation == requestGeneration) {
+                    _isNetworkLoading.value = false
                 }
-                _networkErrorMessage.value = exception?.message ?: "Unable to load API tasks. Please try again."
             }
         }
+    }
+
+    fun cancelApiLoad() {
+        if (!_isNetworkLoading.value) return
+        requestGeneration++
+        apiLoadJob?.cancel()
+        hasRequestedApiTasks = false
+        _isNetworkLoading.value = false
     }
 
     fun setFilter(filter: TaskFilter) {
         _currentFilter.value = filter
     }
 
-    fun insertTask(title: String, priority: String = "Medium") {
-        if (title.isBlank()) return
+    private val _isAddingTask = MutableStateFlow(false)
+    val isAddingTask: StateFlow<Boolean> = _isAddingTask
+
+    private val _completingTaskIds = MutableStateFlow<Set<Long>>(emptySet())
+    val completingTaskIds: StateFlow<Set<Long>> = _completingTaskIds
+
+    private val _localActionError = MutableStateFlow<String?>(null)
+    val localActionError: StateFlow<String?> = _localActionError
+
+    fun clearLocalActionError() {
+        _localActionError.value = null
+    }
+
+    fun insertTask(title: String, priority: String = "Medium"): Boolean {
+        if (title.isBlank() || _isAddingTask.value) return false
+        _isAddingTask.value = true
+
         viewModelScope.launch {
-            repository.insertTask(TaskEntity(title = title.trim(), priority = priority))
+            try {
+                repository.insertTask(TaskEntity(title = title.trim(), priority = priority))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _localActionError.value = "Unable to add task."
+            } finally {
+                _isAddingTask.value = false
+            }
         }
+        return true
     }
 
     fun updateTaskCompletion(taskId: Long, isCompleted: Boolean) {
+        if (!isCompleted || taskId in _completingTaskIds.value) return
+
+        _completingTaskIds.value = _completingTaskIds.value + taskId
+
         viewModelScope.launch {
-            repository.updateTaskCompletion(taskId, isCompleted)
+            try {
+                val task = repository.allTasks.first().find { it.id == taskId }
+                if (task != null && !task.isCompleted) {
+                    repository.updateTaskCompletion(taskId, true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _localActionError.value = "Unable to complete task."
+            } finally {
+                _completingTaskIds.value = _completingTaskIds.value - taskId
+            }
         }
     }
 

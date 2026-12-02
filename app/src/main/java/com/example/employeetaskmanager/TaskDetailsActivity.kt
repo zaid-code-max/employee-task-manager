@@ -1,4 +1,4 @@
-﻿package com.example.employeetaskmanager
+package com.example.employeetaskmanager
 
 import android.os.Bundle
 import android.view.View
@@ -83,6 +83,31 @@ class TaskDetailsActivity : AppCompatActivity() {
         recyclerViewApiTasks.layoutManager = LinearLayoutManager(this)
         recyclerViewApiTasks.adapter = apiTaskAdapter
 
+        val buttonRefreshSync = findViewById<Button>(R.id.buttonRefreshSync)
+
+        buttonRefreshSync.setOnClickListener {
+            buttonRefreshSync.isEnabled = false
+
+            lifecycleScope.launch {
+                try {
+                    val scheduled = TaskSyncWorker.refreshNow(applicationContext)
+                    val message = if (scheduled) {
+                        "Sync requested"
+                    } else {
+                        "Sync already in progress"
+                    }
+                    Toast.makeText(this@TaskDetailsActivity, message, Toast.LENGTH_SHORT).show()
+                    kotlinx.coroutines.delay(1000)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(this@TaskDetailsActivity, "Unable to schedule sync", Toast.LENGTH_SHORT).show()
+                } finally {
+                    buttonRefreshSync.isEnabled = true
+                }
+            }
+        }
+
         buttonRetryApiTasks.setOnClickListener {
             viewModel.loadApiTasks(forceRefresh = true)
         }
@@ -137,16 +162,42 @@ class TaskDetailsActivity : AppCompatActivity() {
             if (title.isBlank()) {
                 Toast.makeText(this, R.string.error_empty_title, Toast.LENGTH_SHORT).show()
             } else {
-                viewModel.insertTask(title, priority)
+                if (!viewModel.insertTask(title, priority)) return@setOnClickListener
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(editTextTaskTitle.windowToken, 0)
+                editTextTaskTitle.clearFocus()
                 editTextTaskTitle.setText("")
                 spinnerPriority.setSelection(1)
             }
         }
 
-        viewModel.loadApiTasks()
+
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                launch {
+                    viewModel.isAddingTask.collect {
+                        buttonAddTask.isEnabled = !it
+                    }
+                }
+
+                launch {
+                    viewModel.completingTaskIds.collect {
+                        taskAdapter.setCompletingTaskIds(it)
+                    }
+                }
+
+                launch {
+                    viewModel.localActionError.collect { error ->
+                        if (error != null) {
+                            taskAdapter.notifyDataSetChanged()
+                            Toast.makeText(this@TaskDetailsActivity, error, Toast.LENGTH_SHORT).show()
+                            viewModel.clearLocalActionError()
+                        }
+                    }
+                }
+
 
                 launch {
                     viewModel.currentFilter.collect { filter ->
@@ -236,5 +287,17 @@ class TaskDetailsActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.loadApiTasks()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            viewModel.cancelApiLoad()
+        }
+        super.onStop()
     }
 }

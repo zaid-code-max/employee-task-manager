@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -271,6 +271,19 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/cardComposer" />
 
+        <Button
+            android:id="@+id/buttonRefreshSync"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/primary_indigo"
+            android:text="Refresh Sync"
+            android:textColor="@color/text_white"
+            app:cornerRadius="12dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/textViewSectionYourTasks" />
+
         <!-- Horizontal Scrollable Filter Tabs (All, Pending, Completed) -->
         <HorizontalScrollView
             android:id="@+id/scrollFilterTabs"
@@ -279,7 +292,7 @@
             android:layout_marginTop="12dp"
             android:scrollbars="none"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textViewSectionYourTasks">
+            app:layout_constraintTop_toBottomOf="@id/buttonRefreshSync">
 
             <LinearLayout
                 android:layout_width="wrap_content"

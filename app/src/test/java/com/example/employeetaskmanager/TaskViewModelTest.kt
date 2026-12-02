@@ -43,6 +43,95 @@ class TaskViewModelTest {
     }
 
     @Test
+    fun repeatedCompleteTaps_onlyOneUpdate() = runTest(testDispatcher) {
+        val task = TaskEntity(id = 1L, title = "Concurrency Test")
+        val dao = FakeTaskDao(listOf(task))
+        val release = CompletableDeferred<Unit>()
+        var calls = 0
+
+        val slowDao = object : TaskDao by dao {
+            override suspend fun updateTaskCompletion(
+                taskId: Long, isCompleted: Boolean,
+                updatedAt: Long, syncState: String
+            ) {
+                calls++
+                release.await()
+                dao.updateTaskCompletion(taskId, isCompleted, updatedAt, syncState)
+            }
+        }
+
+        val vm = createViewModel(dao = slowDao)
+
+        repeat(10) { vm.updateTaskCompletion(1L, true) }
+        runCurrent()
+        repeat(10) { vm.updateTaskCompletion(1L, true) }
+        runCurrent()
+
+        assertEquals(1, calls)
+
+        release.complete(Unit)
+        advanceUntilIdle()
+
+        vm.updateTaskCompletion(1L, true)
+        advanceUntilIdle()
+
+        val saved = dao.getTaskByClientId(task.clientId)!!
+        assertTrue(saved.isCompleted)
+        assertEquals(2L, saved.revision)
+        assertEquals(1, calls)
+        assertTrue(vm.completingTaskIds.value.isEmpty())
+    }
+
+    @Test
+    fun cancelledApiRequest_doesNotOverwriteNewState() = runTest(testDispatcher) {
+        val first = CompletableDeferred<Result<List<ApiTaskDto>>>()
+        val second = CompletableDeferred<Result<List<ApiTaskDto>>>()
+        var calls = 0
+        var cancelled = false
+
+        val api = object : TaskApiDataSource {
+            override suspend fun fetchTasks(): Result<List<ApiTaskDto>> {
+                calls++
+                if (calls == 1) {
+                    try {
+                        return first.await()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        cancelled = true
+                        throw e
+                    }
+                }
+                return second.await()
+            }
+        }
+
+        val vm = createViewModel(api = api)
+        vm.loadApiTasks()
+        runCurrent()
+
+        assertEquals(ApiTaskUiState.Loading, vm.apiTaskState.value)
+
+        vm.cancelApiLoad()
+        vm.loadApiTasks()
+        runCurrent()
+
+        assertTrue(cancelled)
+        assertEquals(2, calls)
+
+        first.complete(Result.success(listOf(
+            ApiTaskDto(1, 1L, "Obsolete task", false)
+        )))
+        runCurrent()
+
+        assertEquals(ApiTaskUiState.Loading, vm.apiTaskState.value)
+
+        val latest = listOf(ApiTaskDto(1, 2L, "Latest task", false))
+        second.complete(Result.success(latest))
+        advanceUntilIdle()
+
+        assertEquals(ApiTaskUiState.Success(latest), vm.apiTaskState.value)
+    }
+
+    @Test
     fun initialApiTaskState_isIdle() = runTest(testDispatcher) {
         val viewModel = createViewModel()
 
