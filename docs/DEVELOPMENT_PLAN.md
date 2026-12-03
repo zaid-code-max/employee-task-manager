@@ -207,3 +207,6 @@ Day 11: Background sync implementation and primary acceptance testing completed.
 
 ## Week 3 - Day 12 (Wednesday)
 Day 12 Coroutines and UI State implemented and tested.
+
+## Week 3 - Day 13 (Thursday)
+Day 13 debugging investigations and regression testing completed.
