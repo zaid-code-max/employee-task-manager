@@ -1,5 +1,6 @@
 package com.example.employeetaskmanager
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -59,6 +60,29 @@ class TaskDetailsActivity : AppCompatActivity() {
         spinnerPriority.adapter = spinnerAdapter
         spinnerPriority.setSelection(1)
 
+        val initialFilterName = intent.getStringExtra(EXTRA_FILTER)
+        if (initialFilterName != null) {
+            try {
+                val filter = TaskFilter.valueOf(initialFilterName)
+                viewModel.setFilter(filter)
+            } catch (_: Exception) {}
+        }
+
+        val unsavedTitle = intent.getStringExtra(EXTRA_UNSAVED_TITLE)
+        if (!unsavedTitle.isNullOrEmpty()) {
+            editTextTaskTitle.setText(unsavedTitle)
+            editTextTaskTitle.setSelection(unsavedTitle.length)
+        }
+
+        val unsavedPriorityPos = intent.getIntExtra(EXTRA_UNSAVED_PRIORITY_POS, -1)
+        if (unsavedPriorityPos in 0 until spinnerAdapter.count) {
+            spinnerPriority.setSelection(unsavedPriorityPos)
+        }
+
+        if (intent.getBooleanExtra(EXTRA_IS_REOPENED_REFRESH, false)) {
+            Toast.makeText(this, "Local tasks refreshed", Toast.LENGTH_SHORT).show()
+        }
+
         taskAdapter = TaskAdapter(
             onTaskCheckedChange = { task, isCompleted ->
                 viewModel.updateTaskCompletion(task.id, isCompleted)
@@ -77,6 +101,7 @@ class TaskDetailsActivity : AppCompatActivity() {
         )
 
         recyclerViewTasks.layoutManager = LinearLayoutManager(this)
+        recyclerViewTasks.isNestedScrollingEnabled = false
         recyclerViewTasks.adapter = taskAdapter
 
         apiTaskAdapter = ApiTaskAdapter()
@@ -84,6 +109,20 @@ class TaskDetailsActivity : AppCompatActivity() {
         recyclerViewApiTasks.adapter = apiTaskAdapter
 
         val buttonRefreshSync = findViewById<Button>(R.id.buttonRefreshSync)
+        val buttonRefreshLocalTasks = findViewById<Button>(R.id.buttonRefreshLocalTasks)
+
+        buttonRefreshLocalTasks.setOnClickListener {
+            val intent = Intent(this, TaskDetailsActivity::class.java).apply {
+                putExtra(EXTRA_FILTER, viewModel.currentFilter.value.name)
+                putExtra(EXTRA_UNSAVED_TITLE, editTextTaskTitle.text.toString())
+                putExtra(EXTRA_UNSAVED_PRIORITY_POS, spinnerPriority.selectedItemPosition)
+                putExtra(EXTRA_IS_REOPENED_REFRESH, true)
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            }
+            startActivity(intent)
+            finish()
+            overridePendingTransition(0, 0)
+        }
 
         buttonRefreshSync.setOnClickListener {
             buttonRefreshSync.isEnabled = false
@@ -171,8 +210,6 @@ class TaskDetailsActivity : AppCompatActivity() {
             }
         }
 
-
-
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
 
@@ -198,7 +235,6 @@ class TaskDetailsActivity : AppCompatActivity() {
                     }
                 }
 
-
                 launch {
                     viewModel.currentFilter.collect { filter ->
                         updateFilterButtons(filter)
@@ -221,7 +257,7 @@ class TaskDetailsActivity : AppCompatActivity() {
                 // Local Room task list.
                 launch {
                     viewModel.filteredTasks.collect { tasks ->
-                        taskAdapter.submitList(tasks)
+                        taskAdapter.submitList(if (tasks.isEmpty()) emptyList() else ArrayList(tasks))
 
                         if (tasks.isEmpty()) {
                             recyclerViewTasks.visibility = View.GONE
@@ -299,5 +335,12 @@ class TaskDetailsActivity : AppCompatActivity() {
             viewModel.cancelApiLoad()
         }
         super.onStop()
+    }
+
+    companion object {
+        private const val EXTRA_FILTER = "extra_filter"
+        private const val EXTRA_UNSAVED_TITLE = "extra_unsaved_title"
+        private const val EXTRA_UNSAVED_PRIORITY_POS = "extra_unsaved_priority_pos"
+        private const val EXTRA_IS_REOPENED_REFRESH = "extra_is_reopened_refresh"
     }
 }

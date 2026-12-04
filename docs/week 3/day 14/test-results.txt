@@ -1,0 +1,14 @@
+﻿
+name                                                     tests failures errors skipped
+----                                                     ----- -------- ------ -------
+com.example.employeetaskmanager.ExampleUnitTest          1     0        0      0
+com.example.employeetaskmanager.TaskApiClientTest        9     0        0      0
+com.example.employeetaskmanager.TaskRepositoryTest       6     0        0      0
+com.example.employeetaskmanager.TaskSyncApiClientTest    6     0        0      0
+com.example.employeetaskmanager.TaskSyncCancellationTest 1     0        0      0
+com.example.employeetaskmanager.TaskViewModelTest        12    0        0      0
+com.example.employeetaskmanager.ApiTaskDaoTest           4     0        0      0
+com.example.employeetaskmanager.AppDatabaseMigrationTest 5     0        0      0
+com.example.employeetaskmanager.ExampleInstrumentedTest  1     0        0      0
+com.example.employeetaskmanager.TaskDaoTest              7     0        0      0
+com.example.employeetaskmanager.TaskSyncWorkerTest       6     0        0      0

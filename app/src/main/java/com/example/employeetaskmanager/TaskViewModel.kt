@@ -3,12 +3,16 @@ package com.example.employeetaskmanager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,6 +32,12 @@ sealed class ApiTaskUiState {
     data class Error(val message: String) : ApiTaskUiState()
 }
 
+data class LocalTaskListState(
+    val tasks: List<TaskEntity>,
+    val refreshGeneration: Long = 0L,
+    val isManualRefresh: Boolean = false
+)
+
 class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
     private val _currentFilter = MutableStateFlow(TaskFilter.ALL)
@@ -35,6 +45,13 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
     private val _isNetworkLoading = MutableStateFlow(false)
     private val _networkErrorMessage = MutableStateFlow<String?>(null)
+
+    private val _manualRefreshGeneration = MutableStateFlow(0L)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val reloadedRoomTasks: Flow<Pair<List<TaskEntity>, Long>> = _manualRefreshGeneration.flatMapLatest { gen ->
+        repository.allTasks.map { tasks -> Pair(tasks, gen) }
+    }
 
     val allTasks: StateFlow<List<TaskEntity>> = repository.allTasks.stateIn(
         scope = viewModelScope,
@@ -52,6 +69,26 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = emptyList()
+    )
+
+    val localTaskListState: StateFlow<LocalTaskListState> = combine(
+        reloadedRoomTasks,
+        _currentFilter
+    ) { (tasks, gen), filter ->
+        val filtered = when (filter) {
+            TaskFilter.ALL -> tasks
+            TaskFilter.PENDING -> tasks.filter { !it.isCompleted }
+            TaskFilter.COMPLETED -> tasks.filter { it.isCompleted }
+        }
+        LocalTaskListState(
+            tasks = ArrayList(filtered),
+            refreshGeneration = gen,
+            isManualRefresh = gen > 0L
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = LocalTaskListState(emptyList())
     )
 
     val apiTaskState: StateFlow<ApiTaskUiState> = combine(
@@ -144,6 +181,10 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
     fun clearLocalActionError() {
         _localActionError.value = null
+    }
+
+    fun requestLocalTaskRefresh() {
+        _manualRefreshGeneration.value += 1L
     }
 
     fun insertTask(title: String, priority: String = "Medium"): Boolean {

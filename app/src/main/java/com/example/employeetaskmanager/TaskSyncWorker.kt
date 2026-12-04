@@ -14,16 +14,18 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
-class TaskSyncWorker(
+class TaskSyncWorker @JvmOverloads constructor(
     appContext: Context,
-    workerParams: WorkerParameters
+    workerParams: WorkerParameters,
+    private val databaseProvider: (Context) -> AppDatabase = { AppDatabase.getDatabase(it) },
+    private val apiClientProvider: () -> TaskSyncApiClient = { TaskSyncApiClient() }
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): ListenableWorker.Result = syncMutex.withLock { runSync() }
@@ -31,9 +33,9 @@ class TaskSyncWorker(
     private suspend fun runSync(): ListenableWorker.Result {
         Log.d(TAG, "Starting TaskSyncWorker execution")
 
-        val database = AppDatabase.getDatabase(applicationContext)
+        val database = databaseProvider(applicationContext)
         val taskDao = database.taskDao()
-        val apiClient = TaskSyncApiClient()
+        val apiClient = apiClientProvider()
 
         var hasTransientFailure = false
         var activeTask: TaskEntity? = null

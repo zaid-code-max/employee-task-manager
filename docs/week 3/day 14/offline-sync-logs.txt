@@ -1,0 +1,19 @@
+﻿--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+12-03 12:56:48.922 27330 27413 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 12:56:48.972 27330 27413 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 12:56:49.010 27330 27414 W TaskSyncWorker: Transient sync failure for task 71f0359d-5df9-4c34-836b-0faf868d1008: Network I/O error: Failed to connect to /127.0.0.1:8080
+12-03 12:56:49.020 27330 27414 W TaskSyncWorker: TaskSyncWorker completed with transient failures; requesting retry
+12-03 12:57:19.208 27330 27414 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 12:57:19.218 27330 27414 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 12:57:19.232 27330 27413 W TaskSyncWorker: Transient sync failure for task 71f0359d-5df9-4c34-836b-0faf868d1008: Network I/O error: Failed to connect to /127.0.0.1:8080
+12-03 12:57:19.235 27330 27413 W TaskSyncWorker: TaskSyncWorker completed with transient failures; requesting retry
+12-03 12:58:19.313 27330 27413 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 12:58:19.323 27330 27413 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 12:58:19.376 27330 27414 D TaskSyncWorker: Task 71f0359d-5df9-4c34-836b-0faf868d1008 successfully marked SYNCED
+12-03 12:58:19.377 27330 27414 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully
+12-03 12:58:19.538 27330 27414 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 12:58:19.555 27330 27414 D TaskSyncWorker: No pending tasks found for sync
+12-03 12:58:19.653 27330 27414 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 12:58:19.666 27330 27414 D TaskSyncWorker: No pending tasks found for sync

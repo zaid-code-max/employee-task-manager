@@ -1,4 +1,4 @@
-# Employee Task Manager â€” Architecture
+﻿# Employee Task Manager â€” Architecture
 
 ## Architecture Flow
 
@@ -361,3 +361,36 @@ Added Room v7, stable UUID, revision tracking, persistent sync queue, WorkManage
 
 ## Week 3 - Day 12 (Wednesday)
 Added coroutine cancellation, Mutex and duplicate action safeguards.
+
+## Week 3 - Day 14: Final Implemented Architecture
+
+This section supersedes earlier proposed architecture descriptions.
+
+- Kotlin, Native XML, MVVM and Repository architecture.
+- Room database version 7 with explicit migrations.
+- Schema export enabled; destructive migration fallback removed.
+- Room is the local task source of truth.
+- Remote API tasks use a separate persistent cache.
+- Stable UUID and revision-based task synchronization.
+- WorkManager with network constraints and exponential backoff.
+- Sync states: PENDING, SYNCING, SYNCED and FAILED.
+- Interrupted synchronization recovery.
+- Idempotent Node.js Mock API with durable storage.
+- Coroutine cancellation and Mutex safeguards.
+- Manual Refresh Tasks and Refresh Sync controls.
+- Server-side deletion synchronization is not implemented.
+
+### Architecture Flow
+
+UI -> ViewModel -> Repository -> Room
+Room -> WorkManager -> Mock API
+
+### Sequence Diagram
+
+See [Offline Sync](diagrams/offline-sync.mmd).
+
+### Verification
+
+- 58 Android tests passed.
+- 3 independent Node.js test cases passed.
+- Debug APK built and installed successfully.
