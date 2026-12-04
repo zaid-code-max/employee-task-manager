@@ -1,0 +1,24 @@
+﻿--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+12-03 17:26:54.525  4116  4171 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:26:54.535  4116  4171 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 17:27:12.584  5425  5493 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:27:12.632  5425  5493 D TaskSyncWorker: Recovered 1 interrupted tasks to PENDING state
+12-03 17:27:12.639  5425  5493 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 17:27:12.674  5425  5493 D TaskSyncWorker: Task 27fa9e32-0487-4301-8f91-ed9e523061bd successfully marked SYNCED
+12-03 17:27:12.674  5425  5493 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully
+12-03 17:27:12.744  5425  5493 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:27:12.750  5425  5493 D TaskSyncWorker: No pending tasks found for sync
+12-03 17:28:35.545  5425  5493 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:28:35.554  5425  5493 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 17:28:35.589  5425  5494 D TaskSyncWorker: Task 7ec13316-94b8-42eb-a05b-11e8bfb311a6 successfully marked SYNCED
+12-03 17:28:35.589  5425  5494 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully
+12-03 17:29:44.469  5425  5494 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:29:44.474  5425  5494 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 17:29:49.510  5425  5502 W TaskSyncWorker: Transient sync failure for task 2d5daec4-caf7-4c44-bdfb-055d64ca1f82: Network I/O error: timeout
+12-03 17:29:49.523  5425  5502 W TaskSyncWorker: TaskSyncWorker completed with transient failures; requesting retry
+12-03 17:30:19.605  5425  5502 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 17:30:19.619  5425  5502 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 17:30:19.651  5425  5494 D TaskSyncWorker: Task 2d5daec4-caf7-4c44-bdfb-055d64ca1f82 successfully marked SYNCED
+12-03 17:30:19.651  5425  5494 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully

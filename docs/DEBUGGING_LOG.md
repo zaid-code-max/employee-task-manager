@@ -61,7 +61,7 @@ The initial `TaskViewModel` implementation directly created `AppDatabase` and ac
 
 **Scope:** Task List screen only, as required by the Day 4 slide.
 
-### Bug A — Button tap does nothing
+### Bug A â€” Button tap does nothing
 
 **Reported behavior:** A button tap does not trigger its intended action.
 
@@ -73,7 +73,7 @@ The initial `TaskViewModel` implementation directly created `AppDatabase` and ac
 
 **Retest:** A runtime stack trace / breakpoint confirmation and device retest after the scope cleanup are still pending.
 
-### Bug B — Task list fails to display or update correctly
+### Bug B â€” Task list fails to display or update correctly
 
 **Reported behavior:** Task records do not display or refresh correctly.
 
@@ -103,7 +103,7 @@ The initial `TaskViewModel` implementation directly created `AppDatabase` and ac
 
 ---
 
-## Week 2 Day 8 — Bug 1: Malformed JSON / Missing Required Field
+## Week 2 Day 8 â€” Bug 1: Malformed JSON / Missing Required Field
 
 **Date:** 26 November 2026
 
@@ -157,7 +157,7 @@ The parser failures were reproduced through deterministic unit tests. An actual 
 
 ---
 
-## Week 2 Day 8 — Bug 2: HTTP 500 / Network Timeout
+## Week 2 Day 8 â€” Bug 2: HTTP 500 / Network Timeout
 
 **Date:** 26 November 2026
 
@@ -202,7 +202,7 @@ The timeout was simulated with FakeHttpURLConnection. An actual physical-device 
 
 ---
 
-## Week 2 Day 8 — Bug 3: UI Not Updating After Refresh
+## Week 2 Day 8 â€” Bug 3: UI Not Updating After Refresh
 
 **Date:** 26 November 2026
 
@@ -255,7 +255,7 @@ The reported refresh defect was not reproduced. The successful manual recovery s
 
 ---
 
-## Week 2 Day 9 — Testing & Codex Review Fixes
+## Week 2 Day 9 â€” Testing & Codex Review Fixes
 
 **Date:** 26 November 2026
 
@@ -273,3 +273,70 @@ Performed automated test suite execution and Codex review cleanup.
   - Installed via `adb install -r`.
   - Navigation, priority creation, display/status, filters, dashboard counts, delete confirmation, and REST API loading/success states verified successfully (`PASS`).
   - Screenshots saved under `docs/week 2/day 9/screenshots/`.
+
+## Week 3 - Day 10
+
+- Reviewed migration data-loss risks.
+- Implemented explicit migrations 4 to 5 and 5 to 6.
+- Corrected inconsistent cache Flow observation using a single SQL query.
+- Added network failure cache-retention regression tests.
+- Verified 42 automated tests with zero failures.
+
+## Week 3 - Day 11 (Tuesday)
+Fixed Fake DAO compilation errors, invalid migration UUID format and API response validation. Verified timeout retry without duplication.
+
+## Week 3 - Day 12 (Wednesday)
+Improved cancellation safety, repeated Complete taps, keyboard auto-hide and manual sync retry.
+
+## Final Codex Review and Verification
+- Codex review completed.
+- Sync cancellation cleanup fixed and unit tested.
+- Unit tests: 29/29 PASS.
+- Instrumentation tests: 17/17 PASS.
+- Total: 46/46 PASS.
+- Final build successful.
+- Cursor review skipped by user decision.
+- Full worker cancellation integration test pending.
+- Worker queue coalescing remains a known risk.
+- Details: CODEX_REVIEW.md in Day 12 folder.
+
+## Week 3 - Day 13 (Thursday)
+Investigated duplicate retry, interrupted SYNCING recovery and completion reversal after rotation. No confirmed defects requiring source changes. Codex review completed; Cursor review confirmed by developer.
+
+## Debugging Tools Verification
+- Breakpoints and Variables: Verified during debug execution.
+- Room Database Inspector: Verified task persistence and sync state.
+- Network Inspector GET: HTTP 200 OK.
+- Network Inspector PUT: HTTP 200 OK, confirmed during manual testing.
+- Logcat and mock server logs: Verified.
+- Total screenshots: 10.
+
+## Evidence
+- screenshot/08-breakpoint-variables.png
+- screenshot/09-network-inspector-get.png
+- screenshot/10-network-inspector-put.png
+
+## Week 3 - Day 14 (Friday)
+
+### Reliability Investigation
+- Network interruption recovery verified.
+- Automatic retry after server timeout verified.
+- Interrupted SYNCING tasks recovered successfully.
+- Stable UUID and revision maintained across retries.
+- No duplicate server records observed in tested scenarios.
+
+### Corrections
+- Added dedicated Worker and Sync API tests.
+- Improved server test isolation.
+- Added and verified manual Refresh Tasks functionality.
+
+### Data Recovery
+- Restored 30 task records using backup and server data.
+- Database integrity verified.
+- Cause of local data loss remains unconfirmed.
+
+### Verification
+- Android tests: 58/58 passed.
+- Node.js tests: 4/4 passed.
+- Debug APK build successful.
+- Codex review completed.

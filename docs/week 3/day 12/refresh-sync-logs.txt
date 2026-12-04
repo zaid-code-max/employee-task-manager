@@ -1,0 +1,12 @@
+--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+11-30 18:41:06.478  5398  5460 D TaskSyncWorker: Starting TaskSyncWorker execution
+11-30 18:41:06.490  5398  5460 D TaskSyncWorker: Found 6 pending tasks to synchronize
+11-30 18:41:06.539  5398  5459 D TaskSyncWorker: Task 3cd0bd33-1b71-4002-b817-dd112e88fdb1 successfully marked SYNCED
+11-30 18:41:06.571  5398  5460 D TaskSyncWorker: Task d606a3b5-db9f-4f5a-8fa8-e1b27183e33c successfully marked SYNCED
+11-30 18:41:06.610  5398  5574 D TaskSyncWorker: Task 09584c23-b370-4247-9bd6-609243dcb437 successfully marked SYNCED
+11-30 18:41:06.670  5398  5461 D TaskSyncWorker: Task ad7da5ab-fcd1-4094-88b4-773656d2741d successfully marked SYNCED
+11-30 18:41:06.700  5398  5574 D TaskSyncWorker: Task 4755db5d-0074-4b99-9f09-5cfa121515ca successfully marked SYNCED
+11-30 18:41:06.736  5398  5460 D TaskSyncWorker: Task a9edc057-1e09-4ba6-91f4-ae879a382880 successfully marked SYNCED
+11-30 18:41:06.736  5398  5460 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully

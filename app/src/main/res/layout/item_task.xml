@@ -37,7 +37,7 @@
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@+id/imageViewDelete"
             app:layout_constraintStart_toEndOf="@+id/checkBoxTask"
-            app:layout_constraintTop_toTopOf="@+id/checkBoxTask" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/imageViewDelete"
@@ -48,7 +48,7 @@
             android:padding="6dp"
             android:src="@android:drawable/ic_menu_delete"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/checkBoxTask"
+            app:layout_constraintTop_toTopOf="parent"
             app:tint="@color/status_red" />
 
         <TextView
@@ -58,7 +58,6 @@
             android:layout_marginTop="8dp"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="@+id/textViewTaskTitle"
             app:layout_constraintTop_toBottomOf="@+id/textViewTaskTitle" />
 
@@ -76,6 +75,17 @@
             app:layout_constraintStart_toEndOf="@+id/textViewTaskPriority"
             app:layout_constraintTop_toTopOf="@+id/textViewTaskPriority" />
 
+        <TextView
+            android:id="@+id/textViewSyncStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="11sp"
+            android:textColor="@color/text_white"
+            app:layout_constraintStart_toStartOf="@id/textViewTaskTitle"
+            app:layout_constraintEnd_toEndOf="@id/textViewTaskTitle"
+            app:layout_constraintTop_toBottomOf="@id/textViewTaskPriority"
+            app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </com.google.android.material.card.MaterialCardView>

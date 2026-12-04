@@ -1,0 +1,14 @@
+﻿--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+12-02 12:54:32.435 14312 14400 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-02 12:54:32.497 14312 14400 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-02 12:57:59.412 16862 16906 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-02 12:57:59.460 16862 16906 D TaskSyncWorker: Recovered 1 interrupted tasks to PENDING state
+12-02 12:57:59.467 16862 16906 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-02 12:57:59.509 16862 16907 D TaskSyncWorker: Task 13cf0b79-9fbd-4fc3-9c00-961c5e0df574 successfully marked SYNCED
+12-02 12:57:59.509 16862 16907 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully
+12-02 12:57:59.590 16862 16907 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-02 12:57:59.595 16862 16907 D TaskSyncWorker: No pending tasks found for sync
+12-02 12:57:59.666 16862 16907 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-02 12:57:59.671 16862 16907 D TaskSyncWorker: No pending tasks found for sync

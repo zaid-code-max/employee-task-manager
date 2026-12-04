@@ -1,8 +1,8 @@
-# Employee Task Manager — Development Plan
+# Employee Task Manager â€” Development Plan
 
-## Historical Status of Sections 1–6
+## Historical Status of Sections 1â€“6
 
-Sections 1–6 preserve the original implementation plan written before the current application baseline was completed. They are retained as project history and are not outstanding implementation tasks.
+Sections 1â€“6 preserve the original implementation plan written before the current application baseline was completed. They are retained as project history and are not outstanding implementation tasks.
 The current verified application already contains the ViewModel, Repository, Room Storage layer, and existing Home -> Task Details navigation. The Day 6 API retrieval plan is documented separately below.
 
 ## 1. Architecture (Original Plan - Historical)
@@ -99,7 +99,7 @@ The numbered sequence below records the original implementation order. It is ret
 
 ---
 
-## Day 6 — API-Backed Task-List Retrieval (Planning Only)
+## Day 6 â€” API-Backed Task-List Retrieval (Planning Only)
 
 ### 1. Objective
 Plan mock REST API task retrieval using the existing MVVM architecture. Day 6 covers requirements, architecture, API contract planning, error states and test planning only. No implementation is included.
@@ -115,14 +115,14 @@ The following details are based on the inspected application source:
 - `TaskViewModel`: exposes task and filter state through StateFlows.
 - `TaskDetailsActivity`: observes task data and displays the task list, filters and dashboard counts.
 
-### 3. Proposed Retrieval Flow — Pending Approval
+### 3. Proposed Retrieval Flow â€” Pending Approval
 Candidate flow:
 
-`TaskDetailsActivity → TaskViewModel → TaskRepository → Mock API`
+`TaskDetailsActivity â†’ TaskViewModel â†’ TaskRepository â†’ Mock API`
 
 A proposed DTO mapper would convert API response data into the application's agreed task model. The repository would coordinate remote retrieval and local data access.
 
-The exact persistence and data-flow strategy, including whether API data should be saved to Room before being displayed, remains **[PENDING — TRAINER APPROVAL]**.
+The exact persistence and data-flow strategy, including whether API data should be saved to Room before being displayed, remains **[PENDING â€” TRAINER APPROVAL]**.
 
 ### 4. Proposed Loading and Error States
 Plan for the following states:
@@ -142,7 +142,7 @@ Plan for the following states:
 
 Exact UI behavior and error messages require trainer review.
 
-### 5. Draft API Contract — Unverified
+### 5. Draft API Contract â€” Unverified
 The following is a proposal, not a confirmed API specification:
 
 - Method: `GET`
@@ -151,14 +151,14 @@ The following is a proposal, not a confirmed API specification:
 - Candidate fields: `id` (Long), `title` (String), `isCompleted` (Boolean), `priority` (String).
 - HTTP success behavior, empty response behavior, nullability, authentication headers and error response format are not confirmed.
 
-All contract details require **[PENDING — TRAINER APPROVAL]**.
+All contract details require **[PENDING â€” TRAINER APPROVAL]**.
 
-### 6. Candidate Files — Not Created
+### 6. Candidate Files â€” Not Created
 These are possible files for a later implementation phase. They must not be created during Day 6:
 
-- `TaskApiClient.kt` — API request configuration and retrieval.
-- `ApiTaskDto.kt` — representation of the API response.
-- `ApiTaskMapper.kt` — conversion from API DTO to the approved application data model.
+- `TaskApiClient.kt` â€” API request configuration and retrieval.
+- `ApiTaskDto.kt` â€” representation of the API response.
+- `ApiTaskMapper.kt` â€” conversion from API DTO to the approved application data model.
 
 Final file names, package locations and API library selection require approval.
 
@@ -170,7 +170,7 @@ Final file names, package locations and API library selection require approval.
 - The existing destructive migration fallback is a local data-loss risk that must be considered separately from API integration.
 - Existing Room-based behavior must remain compatible with any future retrieval implementation.
 
-### 8. Planned Test Coverage — Not Executed
+### 8. Planned Test Coverage â€” Not Executed
 Tests to be designed and executed after approval:
 
 - API response mapping and field validation.
@@ -197,7 +197,30 @@ Before implementation, obtain decisions on:
 - Offline write synchronization.
 - Error-state behavior and retry policy.
 
-All unresolved decisions remain **[PENDING — TRAINER APPROVAL]**.
+All unresolved decisions remain **[PENDING â€” TRAINER APPROVAL]**.
 
 ### 10. Day 6 Scope Restriction
 This document records planning only. No API code, UI code, database changes, dependency changes or tests are implemented or claimed as completed. Implementation must wait for trainer approval.
+
+## Week 3 - Day 11 (Tuesday)
+Day 11: Background sync implementation and primary acceptance testing completed.
+
+## Week 3 - Day 12 (Wednesday)
+Day 12 Coroutines and UI State implemented and tested.
+
+## Week 3 - Day 13 (Thursday)
+Day 13 debugging investigations and regression testing completed.
+
+## Week 3 - Day 14 (Friday)
+
+### Automated Reliability Testing
+- [x] Room DAO persistence verification.
+- [x] Worker success, retry, failure and cancellation tests.
+- [x] API error and timeout mapping.
+- [x] Duplicate prevention and stable UUID verification.
+- [x] ViewModel state transitions.
+- [x] Practical reliability scenarios.
+- [x] Codex code review.
+- [x] Debug APK build and installation.
+- [x] Offline synchronization diagram.
+- [x] Screenshots and test evidence.

@@ -1,4 +1,4 @@
-# Employee Task Manager — Architecture
+﻿# Employee Task Manager â€” Architecture
 
 ## Architecture Flow
 
@@ -227,7 +227,7 @@ This flow creates the dependencies required by the ViewModel. It is separate fro
 
 ---
 
-## Day 6 — API-Backed Task-List Retrieval Architecture (Planning Only)
+## Day 6 â€” API-Backed Task-List Retrieval Architecture (Planning Only)
 
 ### 1. Scope
 This section records the proposed architecture for retrieving tasks from a mock REST API. It supplements the existing architecture documentation without replacing the verified Room-based design.
@@ -237,7 +237,7 @@ No API implementation, UI changes, database changes or dependency additions are 
 ### 2. Verified Existing Architecture
 The inspected application currently follows this flow:
 
-`MainActivity → TaskDetailsActivity → TaskViewModel → TaskRepository → TaskDao → Room Database`
+`MainActivity â†’ TaskDetailsActivity â†’ TaskViewModel â†’ TaskRepository â†’ TaskDao â†’ Room Database`
 
 - `MainActivity` opens `TaskDetailsActivity` through an explicit Intent.
 - `TaskDetailsActivity` obtains its ViewModel through `TaskViewModelFactory`.
@@ -254,19 +254,19 @@ No API client is currently present in the inspected application source.
 ### 3. Proposed API Retrieval Architecture
 The proposed remote retrieval path is:
 
-`TaskDetailsActivity → TaskViewModel → TaskRepository → TaskApiClient → Mock REST API`
+`TaskDetailsActivity â†’ TaskViewModel â†’ TaskRepository â†’ TaskApiClient â†’ Mock REST API`
 
 The proposed response-mapping path is:
 
-`Mock REST API → ApiTaskDto → ApiTaskMapper → TaskRepository → TaskViewModel → TaskDetailsActivity`
+`Mock REST API â†’ ApiTaskDto â†’ ApiTaskMapper â†’ TaskRepository â†’ TaskViewModel â†’ TaskDetailsActivity`
 
 These are proposed components and flows, not existing application code.
 
 The existing Room data path should remain available:
 
-`TaskViewModel → TaskRepository → TaskDao → Room Database`
+`TaskViewModel â†’ TaskRepository â†’ TaskDao â†’ Room Database`
 
-The decision about how remote results interact with Room—including whether mapped API records are persisted, merged or displayed separately—is **[PENDING — TRAINER APPROVAL]**.
+The decision about how remote results interact with Roomâ€”including whether mapped API records are persisted, merged or displayed separatelyâ€”is **[PENDING â€” TRAINER APPROVAL]**.
 
 ### 4. Proposed Component Responsibilities
 - `TaskDetailsActivity`: display task data, loading/error states and retry interaction.
@@ -294,7 +294,7 @@ The proposed screen should account for:
 - Invalid or malformed response data.
 - User-initiated retry.
 
-The exact state model and UI behavior remain **[PENDING — TRAINER APPROVAL]**.
+The exact state model and UI behavior remain **[PENDING â€” TRAINER APPROVAL]**.
 
 ### 6. Data Consistency and Failure Risks
 - Room and remote API records may have different ID behavior.
@@ -321,8 +321,8 @@ Regression testing is required after trainer approval and implementation.
 ### 8. Mermaid Diagram References
 The proposed diagrams are maintained separately:
 
-- `docs/diagrams/api_task_retrieval_architecture.mmd` — proposed component and data-flow architecture.
-- `docs/diagrams/api_task_retrieval_sequence.mmd` — proposed retrieval, response mapping, error handling and retry sequence.
+- `docs/diagrams/api_task_retrieval_architecture.mmd` â€” proposed component and data-flow architecture.
+- `docs/diagrams/api_task_retrieval_sequence.mmd` â€” proposed retrieval, response mapping, error handling and retry sequence.
 
 The original `docs/diagrams/architecture.mmd` remains the existing baseline diagram and should be preserved.
 
@@ -339,7 +339,58 @@ The following decisions must be approved before implementation:
 - Offline write synchronization.
 - Loading, error and retry behavior.
 
-All unresolved decisions remain **[PENDING — TRAINER APPROVAL]**.
+All unresolved decisions remain **[PENDING â€” TRAINER APPROVAL]**.
 
 ### 10. Day 6 Restriction
 This architecture is a planning artifact only. The proposed API components and flows have not been implemented or tested. No implementation should begin until the required trainer approval is received.
+
+## Week 3 - Day 10: Offline-first architecture
+
+- Room database upgraded from version 4 to 6.
+- Explicit migrations preserve existing local tasks.
+- TaskEntity includes updatedAt and syncState.
+- Room is the source of displayed task data.
+- Remote API tasks use a separate Room cache.
+- Cache replacement is transactional.
+- Network failures preserve cached tasks.
+- Existing MVVM and Repository architecture retained.
+- Background synchronization is reserved for Day 11.
+
+## Week 3 - Day 11 (Tuesday)
+Added Room v7, stable UUID, revision tracking, persistent sync queue, WorkManager and idempotent mock API.
+
+## Week 3 - Day 12 (Wednesday)
+Added coroutine cancellation, Mutex and duplicate action safeguards.
+
+## Week 3 - Day 14: Final Implemented Architecture
+
+This section supersedes earlier proposed architecture descriptions.
+
+- Kotlin, Native XML, MVVM and Repository architecture.
+- Room database version 7 with explicit migrations.
+- Schema export enabled; destructive migration fallback removed.
+- Room is the local task source of truth.
+- Remote API tasks use a separate persistent cache.
+- Stable UUID and revision-based task synchronization.
+- WorkManager with network constraints and exponential backoff.
+- Sync states: PENDING, SYNCING, SYNCED and FAILED.
+- Interrupted synchronization recovery.
+- Idempotent Node.js Mock API with durable storage.
+- Coroutine cancellation and Mutex safeguards.
+- Manual Refresh Tasks and Refresh Sync controls.
+- Server-side deletion synchronization is not implemented.
+
+### Architecture Flow
+
+UI -> ViewModel -> Repository -> Room
+Room -> WorkManager -> Mock API
+
+### Sequence Diagram
+
+See [Offline Sync](diagrams/offline-sync.mmd).
+
+### Verification
+
+- 58 Android tests passed.
+- 3 independent Node.js test cases passed.
+- Debug APK built and installed successfully.

@@ -1,5 +1,6 @@
-﻿package com.example.employeetaskmanager
+package com.example.employeetaskmanager
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -59,6 +60,29 @@ class TaskDetailsActivity : AppCompatActivity() {
         spinnerPriority.adapter = spinnerAdapter
         spinnerPriority.setSelection(1)
 
+        val initialFilterName = intent.getStringExtra(EXTRA_FILTER)
+        if (initialFilterName != null) {
+            try {
+                val filter = TaskFilter.valueOf(initialFilterName)
+                viewModel.setFilter(filter)
+            } catch (_: Exception) {}
+        }
+
+        val unsavedTitle = intent.getStringExtra(EXTRA_UNSAVED_TITLE)
+        if (!unsavedTitle.isNullOrEmpty()) {
+            editTextTaskTitle.setText(unsavedTitle)
+            editTextTaskTitle.setSelection(unsavedTitle.length)
+        }
+
+        val unsavedPriorityPos = intent.getIntExtra(EXTRA_UNSAVED_PRIORITY_POS, -1)
+        if (unsavedPriorityPos in 0 until spinnerAdapter.count) {
+            spinnerPriority.setSelection(unsavedPriorityPos)
+        }
+
+        if (intent.getBooleanExtra(EXTRA_IS_REOPENED_REFRESH, false)) {
+            Toast.makeText(this, "Local tasks refreshed", Toast.LENGTH_SHORT).show()
+        }
+
         taskAdapter = TaskAdapter(
             onTaskCheckedChange = { task, isCompleted ->
                 viewModel.updateTaskCompletion(task.id, isCompleted)
@@ -77,11 +101,51 @@ class TaskDetailsActivity : AppCompatActivity() {
         )
 
         recyclerViewTasks.layoutManager = LinearLayoutManager(this)
+        recyclerViewTasks.isNestedScrollingEnabled = false
         recyclerViewTasks.adapter = taskAdapter
 
         apiTaskAdapter = ApiTaskAdapter()
         recyclerViewApiTasks.layoutManager = LinearLayoutManager(this)
         recyclerViewApiTasks.adapter = apiTaskAdapter
+
+        val buttonRefreshSync = findViewById<Button>(R.id.buttonRefreshSync)
+        val buttonRefreshLocalTasks = findViewById<Button>(R.id.buttonRefreshLocalTasks)
+
+        buttonRefreshLocalTasks.setOnClickListener {
+            val intent = Intent(this, TaskDetailsActivity::class.java).apply {
+                putExtra(EXTRA_FILTER, viewModel.currentFilter.value.name)
+                putExtra(EXTRA_UNSAVED_TITLE, editTextTaskTitle.text.toString())
+                putExtra(EXTRA_UNSAVED_PRIORITY_POS, spinnerPriority.selectedItemPosition)
+                putExtra(EXTRA_IS_REOPENED_REFRESH, true)
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            }
+            startActivity(intent)
+            finish()
+            overridePendingTransition(0, 0)
+        }
+
+        buttonRefreshSync.setOnClickListener {
+            buttonRefreshSync.isEnabled = false
+
+            lifecycleScope.launch {
+                try {
+                    val scheduled = TaskSyncWorker.refreshNow(applicationContext)
+                    val message = if (scheduled) {
+                        "Sync requested"
+                    } else {
+                        "Sync already in progress"
+                    }
+                    Toast.makeText(this@TaskDetailsActivity, message, Toast.LENGTH_SHORT).show()
+                    kotlinx.coroutines.delay(1000)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(this@TaskDetailsActivity, "Unable to schedule sync", Toast.LENGTH_SHORT).show()
+                } finally {
+                    buttonRefreshSync.isEnabled = true
+                }
+            }
+        }
 
         buttonRetryApiTasks.setOnClickListener {
             viewModel.loadApiTasks(forceRefresh = true)
@@ -137,17 +201,39 @@ class TaskDetailsActivity : AppCompatActivity() {
             if (title.isBlank()) {
                 Toast.makeText(this, R.string.error_empty_title, Toast.LENGTH_SHORT).show()
             } else {
-                viewModel.insertTask(title, priority)
+                if (!viewModel.insertTask(title, priority)) return@setOnClickListener
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(editTextTaskTitle.windowToken, 0)
+                editTextTaskTitle.clearFocus()
                 editTextTaskTitle.setText("")
                 spinnerPriority.setSelection(1)
             }
         }
 
-        // Load API tasks once. ViewModel retains the state across Activity recreation.
-        viewModel.loadApiTasks()
-
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                launch {
+                    viewModel.isAddingTask.collect {
+                        buttonAddTask.isEnabled = !it
+                    }
+                }
+
+                launch {
+                    viewModel.completingTaskIds.collect {
+                        taskAdapter.setCompletingTaskIds(it)
+                    }
+                }
+
+                launch {
+                    viewModel.localActionError.collect { error ->
+                        if (error != null) {
+                            taskAdapter.notifyDataSetChanged()
+                            Toast.makeText(this@TaskDetailsActivity, error, Toast.LENGTH_SHORT).show()
+                            viewModel.clearLocalActionError()
+                        }
+                    }
+                }
 
                 launch {
                     viewModel.currentFilter.collect { filter ->
@@ -171,7 +257,7 @@ class TaskDetailsActivity : AppCompatActivity() {
                 // Local Room task list.
                 launch {
                     viewModel.filteredTasks.collect { tasks ->
-                        taskAdapter.submitList(tasks)
+                        taskAdapter.submitList(if (tasks.isEmpty()) emptyList() else ArrayList(tasks))
 
                         if (tasks.isEmpty()) {
                             recyclerViewTasks.visibility = View.GONE
@@ -183,7 +269,7 @@ class TaskDetailsActivity : AppCompatActivity() {
                     }
                 }
 
-                // Independent REST API task list and UI states.
+                // Independent REST API task list and UI states from Room cache.
                 launch {
                     viewModel.apiTaskState.collect { state ->
                         when (state) {
@@ -202,10 +288,17 @@ class TaskDetailsActivity : AppCompatActivity() {
                             }
 
                             is ApiTaskUiState.Success -> {
-                                progressBarApiTasks.visibility = View.GONE
-                                textViewApiTaskStatus.text =
-                                    "Loaded ${state.tasks.size} tasks from API."
-                                buttonRetryApiTasks.visibility = View.GONE
+                                progressBarApiTasks.visibility = if (state.isRefreshing) View.VISIBLE else View.GONE
+                                if (state.errorMessage != null) {
+                                    textViewApiTaskStatus.text = "Loaded ${state.tasks.size} tasks from API (Offline)."
+                                    buttonRetryApiTasks.visibility = View.VISIBLE
+                                } else if (state.isRefreshing) {
+                                    textViewApiTaskStatus.text = "Refreshing API tasks..."
+                                    buttonRetryApiTasks.visibility = View.GONE
+                                } else {
+                                    textViewApiTaskStatus.text = "Loaded ${state.tasks.size} tasks from API."
+                                    buttonRetryApiTasks.visibility = View.GONE
+                                }
 
                                 apiTaskAdapter.submitList(state.tasks)
                                 recyclerViewApiTasks.visibility = View.VISIBLE
@@ -221,8 +314,7 @@ class TaskDetailsActivity : AppCompatActivity() {
 
                             is ApiTaskUiState.Error -> {
                                 progressBarApiTasks.visibility = View.GONE
-                                textViewApiTaskStatus.text =
-                                    "Unable to load API tasks: ${state.message}"
+                                textViewApiTaskStatus.text = "Unable to load API tasks: ${state.message}"
                                 buttonRetryApiTasks.visibility = View.VISIBLE
                                 recyclerViewApiTasks.visibility = View.GONE
                             }
@@ -231,5 +323,24 @@ class TaskDetailsActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.loadApiTasks()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            viewModel.cancelApiLoad()
+        }
+        super.onStop()
+    }
+
+    companion object {
+        private const val EXTRA_FILTER = "extra_filter"
+        private const val EXTRA_UNSAVED_TITLE = "extra_unsaved_title"
+        private const val EXTRA_UNSAVED_PRIORITY_POS = "extra_unsaved_priority_pos"
+        private const val EXTRA_IS_REOPENED_REFRESH = "extra_is_reopened_refresh"
     }
 }

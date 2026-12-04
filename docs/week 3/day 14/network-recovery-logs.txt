@@ -1,0 +1,10 @@
+﻿--------- beginning of crash
+--------- beginning of system
+--------- beginning of main
+12-03 14:30:02.019 27330 27414 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 14:30:02.030 27330 27414 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 14:30:07.060 27330 27414 D TaskSyncWorker: TaskSyncWorker execution cancelled
+12-03 14:33:57.317 27330 27414 D TaskSyncWorker: Starting TaskSyncWorker execution
+12-03 14:33:57.323 27330 27414 D TaskSyncWorker: Found 1 pending tasks to synchronize
+12-03 14:33:57.376 27330 27413 D TaskSyncWorker: Task 260bcb22-6b49-4af7-bff1-e723d425ebab successfully marked SYNCED
+12-03 14:33:57.376 27330 27413 D TaskSyncWorker: TaskSyncWorker completed all task synchronizations successfully

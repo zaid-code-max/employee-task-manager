@@ -15,6 +15,16 @@ class TaskAdapter(
     private val onTaskDeleted: (TaskEntity) -> Unit
 ) : ListAdapter<TaskEntity, TaskAdapter.TaskViewHolder>(TaskDiffCallback()) {
 
+    private var completingIds = emptySet<Long>()
+
+    fun setCompletingTaskIds(ids: Set<Long>) {
+        val changed = (completingIds - ids) + (ids - completingIds)
+        completingIds = ids
+        currentList.forEachIndexed { index, task ->
+            if (task.id in changed) notifyItemChanged(index)
+        }
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TaskViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_task, parent, false)
@@ -23,7 +33,7 @@ class TaskAdapter(
 
     override fun onBindViewHolder(holder: TaskViewHolder, position: Int) {
         val task = getItem(position)
-        holder.bind(task, onTaskCheckedChange, onTaskDeleted)
+        holder.bind(task, onTaskCheckedChange, onTaskDeleted, task.id in completingIds)
     }
 
     class TaskViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -36,9 +46,11 @@ class TaskAdapter(
         fun bind(
             task: TaskEntity,
             onTaskCheckedChange: (TaskEntity, Boolean) -> Unit,
-            onTaskDeleted: (TaskEntity) -> Unit
+            onTaskDeleted: (TaskEntity) -> Unit,
+            isCompleting: Boolean
         ) {
             titleTextView.text = task.title
+            itemView.findViewById<TextView>(R.id.textViewSyncStatus).text = "Sync: ${task.syncState}"
             priorityTextView.text = task.priority
 
             val context = itemView.context
@@ -58,11 +70,12 @@ class TaskAdapter(
             } else {
                 statusTextView.text = context.getString(R.string.status_pending)
                 statusTextView.setTextColor(context.getColor(android.R.color.holo_orange_dark))
-                checkBox.isEnabled = true
+                checkBox.isEnabled = !isCompleting
             }
 
             checkBox.setOnCheckedChangeListener { _, isChecked ->
                 if (task.isCompleted != isChecked) {
+                    checkBox.isEnabled = false
                     onTaskCheckedChange(task, isChecked)
                 }
             }
